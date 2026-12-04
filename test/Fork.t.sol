@@ -25,7 +25,9 @@ contract ForkTest is Test {
     address stranger = makeAddr("stranger");
 
     function setUp() public {
-        vm.createSelectFork(vm.envOr("MAINNET_RPC_URL", string("main")));
+        // CI passes an unset secret as an empty string, so treat empty as unset.
+        string memory rpc = vm.envOr("MAINNET_RPC_URL", string(""));
+        vm.createSelectFork(bytes(rpc).length == 0 ? "main" : rpc);
         vm.deal(tipper, 100 ether);
     }
 
