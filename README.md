@@ -53,6 +53,13 @@ chain where the Safe exists.
 Other chains wait until there is tipping on them and the Safe has been replayed there with its
 signers brought in line.
 
+The forwarder existing on a chain does not mean that chain is in use. The deploy is
+permissionless, and the constructor only checks that the Safe has code. On another chain anyone
+can replay the Safe, which then has its creation-time signers, and deploy the forwarder after it.
+So the forwarder's presence says nothing about whether the Safe's signers are in line there. A
+chain is in use when the default config and a client's per-chain list of trusted recipients say
+so.
+
 ## Reproducible bytecode
 
 The address depends on the exact init code. Everything that reaches the bytecode is pinned:
@@ -65,12 +72,15 @@ code hash or the address changes.
 
 ```sh
 git clone --recursive https://github.com/bitsocialnet/fee-forwarder
+cd fee-forwarder
 forge build
 forge test                 # unit tests, plus fork tests against the real Safe
 forge snapshot --check --no-match-contract Fork --no-match-test Fuzz
 ```
 
-The fork tests read `MAINNET_RPC_URL`, else the public endpoint in `foundry.toml`.
+The fork tests read `MAINNET_RPC_URL`, else the public endpoint in `foundry.toml`. They fork the
+latest block. Where the forwarder is already deployed, they empty its address first, deploy it
+again and check that the code on mainnet is the code of this build.
 
 ## Deploy
 

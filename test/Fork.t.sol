@@ -13,6 +13,10 @@ interface IERC20 {
 
 /// @notice Against the real fee Safe on an Ethereum mainnet fork. The RPC comes from
 ///         MAINNET_RPC_URL, else the `main` endpoint in foundry.toml.
+///
+///         The fork is at the latest block, not a pinned one: the public endpoint serves no
+///         archive state, so a pinned block would need a paid RPC. Once the forwarder is on
+///         mainnet, `setUp` empties its address instead, and every test still deploys it.
 contract ForkTest is Test {
     bytes constant SUFFIX =
         hex"a1616da16762736f2d74697058209e70d347eb27e5edfa2b03409b020ecdaba0997a7a4806a5c441694ea6bf9b5d002e0280218021802180218021802180218021";
@@ -24,11 +28,23 @@ contract ForkTest is Test {
     address tipper = makeAddr("tipper");
     address stranger = makeAddr("stranger");
 
+    /// @dev The code at the forwarder address on mainnet; empty until it is deployed.
+    bytes mainnetCode;
+
     function setUp() public {
         // CI passes an unset secret as an empty string, so treat empty as unset.
         string memory rpc = vm.envOr("MAINNET_RPC_URL", string(""));
         vm.createSelectFork(bytes(rpc).length == 0 ? "main" : rpc);
         vm.deal(tipper, 100 ether);
+
+        // CREATE2 needs an address with no code and nonce 0. The forwarder has no storage, so
+        // clearing the code, the nonce and the balance puts the address back as it was.
+        mainnetCode = Deployment.FORWARDER.code;
+        if (mainnetCode.length != 0) {
+            vm.etch(Deployment.FORWARDER, "");
+            vm.resetNonce(Deployment.FORWARDER);
+            vm.deal(Deployment.FORWARDER, 0);
+        }
     }
 
     function _deploy() internal returns (FeeForwarder f) {
@@ -78,9 +94,9 @@ contract ForkTest is Test {
 
     // ---------------------------------------------------------------- deployment
 
-    function test_fork_addressIsEmpty() public view {
-        // Fails once the forwarder is deployed on mainnet; then drop this test.
-        assertEq(Deployment.FORWARDER.code.length, 0);
+    function test_fork_mainnetCodeIsEmptyOrThisBuild() public {
+        if (mainnetCode.length == 0) return;
+        assertEq(mainnetCode, address(_deploy()).code, "mainnet code differs from this build");
     }
 
     function test_fork_deployThroughCreate2Deployer() public {
