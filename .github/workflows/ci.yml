@@ -1,0 +1,44 @@
+# Builds the forwarder, checks that its CREATE2 address has not moved, and runs the unit and
+# mainnet fork tests.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+env:
+  # Changing it can change the bytecode, and so the address. test/Address.t.sol catches that.
+  FOUNDRY_VERSION: v1.5.1
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+      - name: Format
+        run: forge fmt --check
+      - name: Build
+        run: forge build --sizes --skip test --skip script
+      - name: Test
+        env:
+          # Optional; without it the fork tests use the public endpoint in foundry.toml.
+          MAINNET_RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
+        run: forge test -vv
+      - name: Gas snapshot
+        run: forge snapshot --check --no-match-contract Fork --no-match-test Fuzz
