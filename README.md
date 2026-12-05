@@ -48,7 +48,7 @@ chain where the Safe exists.
 
 | Chain | Status |
 |---|---|
-| Ethereum mainnet (1) | deployed in block 26563728, [transaction](https://etherscan.io/tx/0x5d790d9245d695a4794cc69fac98ff450d9d5e5db00a8430e7cab47750d276fc), [verified on Sourcify](https://repo.sourcify.dev/1/0x44b3E486B9C9BeeA3898F11a67928BaD07E56ebc) |
+| Ethereum mainnet (1) | deployed in block 26563728, [transaction](https://etherscan.io/tx/0x5d790d9245d695a4794cc69fac98ff450d9d5e5db00a8430e7cab47750d276fc), verified on [Etherscan](https://etherscan.io/address/0x44b3E486B9C9BeeA3898F11a67928BaD07E56ebc#code) and [Sourcify](https://repo.sourcify.dev/1/0x44b3E486B9C9BeeA3898F11a67928BaD07E56ebc) |
 
 Other chains wait until there is tipping on them and the Safe has been replayed there with its
 signers brought in line.
